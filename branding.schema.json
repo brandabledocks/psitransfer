@@ -7,6 +7,7 @@
   "properties": {
     "version": { "const": 1 },
     "name": { "type": "string", "maxLength": 64, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "minLength": 1, "allOf": [{"pattern": "\\S"}] },
+    "tagline": { "type": "string", "maxLength": 120, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "minLength": 1, "allOf": [{"pattern": "\\S"}] },
     "primaryColor": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
     "logo": { "$ref": "#/$defs/image" },
     "favicon": { "$ref": "#/$defs/image" }

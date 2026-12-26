@@ -31,8 +31,9 @@ The [v1 JSON Schema](branding.schema.json) rejects extra keys. All fields above 
 | --- | --- |
 | version | Number 1 |
 | name | 1–64 characters of nonblank plain text without ASCII control characters. Sets the title and headings on upload, download, error and admin pages. |
-| primaryColor | Six hex digits after #. Colors headings and primary buttons. Choose a color that contrasts with white. |
+| primaryColor | Six hex digits after #. Colors primary buttons and headings. Light colors get a dark heading on white. Button text switches between black and white for contrast. |
 | logo | Square PNG or SVG in assets/. Shown next to the heading. |
+| tagline | Optional 1–120 character line of plain text under the upload and download headings. Omit to keep the original layout. |
 | favicon | Optional PNG or SVG in assets/. Defaults to logo. |
 
 Use lowercase extensions and filenames with a 1–64 character stem starting with a
@@ -42,7 +43,7 @@ but does not sanitize SVG or decode images. Only referenced images are published
 
 ## Keep brand files separate
 
-With sibling sample repositories checked out on the framework branch, select one
+With the wrapper and sibling sample repositories on `feature/branding-transfer-e2e`, select one
 directory as the named Docker build context. Any folder containing the same
 branding.json and assets/ layout works.
 
@@ -60,21 +61,30 @@ Keep credentials out of build contexts. Use upstream runtime settings such as
 
 ## Verify changes
 
-Use Node.js 24 and Docker. No npm install is required.
+Use Node.js 24 and Docker. Only development checks need npm dependencies.
+The production build still uses the upstream image alone. To check a brand
+without installing dependencies, run `node scripts/brand.js branding`.
 
 ```sh
-node scripts/brand.js branding
-node --test tests/brand.test.js
-node tests/smoke.js tests/custom
+npm ci --ignore-scripts
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run e2e
 # Optional integration run with both sibling checkouts
 node tests/smoke.js ../sample-ulties/branding ../sample-virket/branding
 ```
 
 The smoke test always builds the default image, then builds each directory passed
 on the command line. It starts containers on temporary loopback ports, checks the
-upload page and assets over HTTP, renders the remaining templates, and removes
+upload page and assets over HTTP, renders the remaining templates, and sends a binary
+file in two tus upload chunks. It verifies the returned offsets, download page,
+metadata, downloaded bytes and branded 404 page. Cleanup removes
 test containers, anonymous volumes and tags. CI runs the unit and smoke tests with
 an independent custom brand so it can run from a single checkout.
+The HTTP test exercises the real server. It does not automate browser gestures,
+exercise persistent storage across restarts or verify a deployment upgrade.
 
 See the [audit and migration notes](AUDIT.md) before upgrading the base or adding an app.
 

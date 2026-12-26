@@ -20,8 +20,8 @@ Scope covers the three supplied BrandableDocks repositories at psitransfer
    into a reviewed adapter. Keep passwords in runtime configuration.
 3. Review [upstream release changes](https://github.com/psi-4ward/psitransfer/releases)
    and back up existing data before upgrading a deployment. Test with a separate
-   volume first. The smoke suite checks branding and startup, not data migration
-   or end-to-end transfers.
+   volume first. The follow-up suite verifies a live upload and download.
+   Existing data migration still needs separate verification.
 
 ## Supporting another app
 
