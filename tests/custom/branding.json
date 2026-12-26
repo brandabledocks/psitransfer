@@ -4,5 +4,6 @@
   "primaryColor": "#FFEE00",
   "logo": "mark.svg",
   "favicon": "icon.svg",
-  "tagline": "Share <files> & #{test}"
+  "tagline": "Share <files> & #{test}",
+  "homepage": "https://example.org"
 }

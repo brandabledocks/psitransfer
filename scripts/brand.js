@@ -19,7 +19,7 @@ function readBrand(dir) {
   for (const key of Object.keys(config)) {
     assert(Object.hasOwn(schema.properties, key), `Unknown field: ${key}`);
   }
-  const {version, name, tagline, primaryColor, logo, favicon = logo} = config;
+  const {version, name, tagline, homepage, primaryColor, logo, favicon = logo} = config;
   assert.equal(version, schema.properties.version.const, 'Unsupported branding version');
   for (const key of ['name', 'tagline']) {
     if (key === 'tagline' && !Object.hasOwn(config, key)) continue;
@@ -27,6 +27,14 @@ function readBrand(dir) {
     const value = config[key];
     assert(typeof value === 'string' && value.trim() && [...value].length <= label.maxLength &&
       new RegExp(label.pattern).test(value), `Invalid ${key}`);
+  }
+  if (homepage !== undefined) {
+    const rule = schema.properties.homepage;
+    assert(typeof homepage === 'string' && homepage.length <= rule.maxLength &&
+      new RegExp(rule.pattern).test(homepage), 'Expected an HTTPS homepage without credentials or path');
+    const host = new URL(homepage).hostname;
+    assert(host.includes('.') && host.split('.').every(part =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part)), 'Invalid homepage domain');
   }
   assert(typeof primaryColor === 'string' &&
     new RegExp(schema.properties.primaryColor.pattern).test(primaryColor), 'Invalid primaryColor');
@@ -45,7 +53,7 @@ function readBrand(dir) {
   }
   const images = new Map([[logo, image(logo)]]);
   if (favicon !== logo) images.set(favicon, image(favicon));
-  return {name, tagline, primaryColor, logo, favicon, images};
+  return {name, tagline, homepage, primaryColor, logo, favicon, images};
 }
 
 /** Convert plain text to an escaped Pug expression. @param {string} value */
@@ -65,7 +73,7 @@ function luminance(color) {
 
 /** @param {string} dir @param {string} root */
 function inject(dir, root) {
-  const {name, tagline, primaryColor, logo, favicon, images} = readBrand(dir);
+  const {name, tagline, homepage, primaryColor, logo, favicon, images} = readBrand(dir);
   const brightness = luminance(primaryColor);
   const foreground = (brightness + 0.05) ** 2 > 0.0525 ? '#000' : '#fff';
   const heading = brightness <= 0.30 ? primaryColor : '#222';
@@ -80,9 +88,13 @@ function inject(dir, root) {
   }
   patch('partials/head', /^title PsiTransfer\nlink\(href='assets\/favicon\.ico'.*\)$/m,
     () => `title= ${literal(name)}\nlink(href='${base}/${favicon}' rel='icon')\nlink(href='${base}/theme.css' rel='stylesheet')`);
+  const logoTag = `img.brand-logo(src='${base}/${logo}' alt='')`;
+  const logoMarkup = homepage
+    ? `a.brand-home(href=${literal(homepage)} aria-label=${literal(name + ' homepage')} rel='noreferrer')\n          ${logoTag}`
+    : logoTag;
   for (const page of ['upload', 'download', 'admin', 'error']) {
     patch(page, /^ {8}svg\.fa-icon.*\n {10}path.*\n {8}\| +PsiTransfer( Admin)?$/m,
-      (_, suffix) => `        img.brand-logo(src='${base}/${logo}' alt='')\n        span= ${literal(name)}` +
+      (_, suffix) => `        ${logoMarkup}\n        span= ${literal(name)}` +
         (suffix ? ' + " Admin"' : '') +
         (tagline && ['upload', 'download'].includes(page) ? `\n      p.brand-tagline= ${literal(tagline)}` : ''));
   }
@@ -93,8 +105,8 @@ function inject(dir, root) {
 body .container h1 { color: ${heading}; overflow-wrap: anywhere; font-size: clamp(1.6rem, 5vw, 2.5rem); }
 .brand-tagline { color: #454545; overflow-wrap: anywhere; }
 .brand-logo { width: 1.15em; height: 1.15em; object-fit: contain; margin-right: .35em; vertical-align: middle; }
-body .btn.btn-primary { background-color: ${primaryColor}; border-color: ${primaryColor}; color: ${foreground}; }
-body .btn.btn-primary:focus-visible { outline: 3px solid #222; outline-offset: 3px; }
+body .btn.btn-primary, #uploadBtn, #uploadRetryBtn { background-color: ${primaryColor}; border-color: ${primaryColor}; color: ${foreground}; }
+body .btn.btn-primary:focus-visible, #uploadBtn:focus-visible, #uploadRetryBtn:focus-visible, .brand-home:focus-visible { outline: 3px solid #222; outline-offset: 3px; }
 `);
   for (const [target, content] of changes) fs.writeFileSync(target, content);
 }

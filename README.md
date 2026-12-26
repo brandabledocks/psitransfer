@@ -34,6 +34,7 @@ The [v1 JSON Schema](branding.schema.json) rejects extra keys. All fields above 
 | primaryColor | Six hex digits after #. Colors primary buttons and headings. Light colors get a dark heading on white. Button text switches between black and white for contrast. |
 | logo | Square PNG or SVG in assets/. Shown next to the heading. |
 | tagline | Optional 1–120 character line of plain text under the upload and download headings. Omit to keep the original layout. |
+| homepage | Optional HTTPS domain such as https://example.org. Makes the logo a link and suppresses the referrer to protect shared download URLs. Paths, queries and credentials are rejected. |
 | favicon | Optional PNG or SVG in assets/. Defaults to logo. |
 
 Use lowercase extensions and filenames with a 1–64 character stem starting with a
@@ -43,7 +44,7 @@ but does not sanitize SVG or decode images. Only referenced images are published
 
 ## Keep brand files separate
 
-With the wrapper and sibling sample repositories on `feature/branding-transfer-e2e`, select one
+With the wrapper and sibling sample repositories on `feature/branding-browser-upgrades`, select one
 directory as the named Docker build context. Any folder containing the same
 branding.json and assets/ layout works.
 
@@ -71,7 +72,9 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npx playwright install --with-deps chromium --only-shell
 npm run e2e
+npm run upgrade
 # Optional integration run with both sibling checkouts
 node tests/smoke.js ../sample-ulties/branding ../sample-virket/branding
 ```
@@ -83,8 +86,11 @@ file in two tus upload chunks. It verifies the returned offsets, download page,
 metadata, downloaded bytes and branded 404 page. Cleanup removes
 test containers, anonymous volumes and tags. CI runs the unit and smoke tests with
 an independent custom brand so it can run from a single checkout.
-The HTTP test exercises the real server. It does not automate browser gestures,
-exercise persistent storage across restarts or verify a deployment upgrade.
+Playwright checks a mobile layout in Chromium, submits a file by keyboard,
+opens the resulting share link and downloads it at desktop width. To use a local
+Chromium installation, set CHROMIUM_PATH to its executable instead of installing
+the Playwright browser. The upgrade test uses the local image from npm run build
+and disposable Docker volumes. See the [upgrade and rollback guide](UPGRADE.md).
 
 See the [audit and migration notes](AUDIT.md) before upgrading the base or adding an app.
 

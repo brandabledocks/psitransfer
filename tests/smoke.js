@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const {setTimeout: delay} = require('node:timers/promises');
 const {readBrand} = require('../scripts/brand');
-const transfer = require('./transfer');
+const {transfer} = require('./transfer');
 
 /** @param {...string} args */
 const docker = (...args) => execFileSync('docker', args, {
@@ -60,6 +60,7 @@ async function smoke(dir) {
     }
     assert((await get('assets/brand/theme.css')).includes('color: ' + brand.primaryColor));
     await transfer(url, label, tagline);
+    await require('./browser')(url, brand);
     console.log('Passed:', brand.name);
   } catch (error) {
     if (id) console.error(docker('logs', id));

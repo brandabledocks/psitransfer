@@ -21,7 +21,8 @@ Scope covers the three supplied BrandableDocks repositories at psitransfer
 3. Review [upstream release changes](https://github.com/psi-4ward/psitransfer/releases)
    and back up existing data before upgrading a deployment. Test with a separate
    volume first. The follow-up suite verifies a live upload and download.
-   Existing data migration still needs separate verification.
+   The [upgrade rehearsal](UPGRADE.md) covers disposable data and rollback.
+   Verify your own backup and access settings separately.
 
 ## Supporting another app
 

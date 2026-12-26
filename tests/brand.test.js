@@ -95,3 +95,15 @@ test('button and heading colors retain contrast on light and dark themes', t => 
     assert(title[1] === '#222' || 1.05 / light >= 3);
   }
 });
+
+test('homepage accepts HTTPS domains and rejects credentials, paths and script URLs', t => {
+  const dir = fixture(t);
+  const file = path.join(dir, 'branding.json');
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(readBrand(dir).homepage, 'https://example.org');
+  for (const homepage of ['javascript:void(0)', 'http://example.org', 'https://x@y.org',
+    'https://example.org/?q=x', 'https://example.org/path', 'https://bad..org', null]) {
+    fs.writeFileSync(file, JSON.stringify({...config, homepage}));
+    assert.throws(() => readBrand(dir));
+  }
+});
