@@ -1,0 +1,7 @@
+**
+!branding/
+!branding/**
+!scripts/
+!scripts/brand.js
+!branding.schema.json
+!LICENSE*
