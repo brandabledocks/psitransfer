@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "name": "A & B <test> #{example}",
+  "primaryColor": "#FFEE00",
+  "logo": "mark.svg",
+  "favicon": "icon.svg",
+  "tagline": "Share <files> & #{test}"
+}
