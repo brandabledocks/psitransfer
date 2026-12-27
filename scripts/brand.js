@@ -21,12 +21,24 @@ function readBrand(dir) {
   }
   const {version, name, tagline, homepage, primaryColor, logo, favicon = logo} = config;
   assert.equal(version, schema.properties.version.const, 'Unsupported branding version');
-  for (const key of ['name', 'tagline']) {
-    if (key === 'tagline' && !Object.hasOwn(config, key)) continue;
-    const label = key === 'name' ? schema.properties.name : schema.properties.tagline;
-    const value = config[key];
+  /** @param {unknown} value @param {'name'|'tagline'} key */
+  function checkText(value, key) {
+    const label = schema.properties[key];
     assert(typeof value === 'string' && value.trim() && [...value].length <= label.maxLength &&
       new RegExp(label.pattern).test(value), `Invalid ${key}`);
+  }
+  checkText(name, 'name');
+  if (tagline !== undefined) checkText(tagline, 'tagline');
+  const {taglineTranslations = {}} = config;
+  if (config.taglineTranslations !== undefined) {
+    assert(tagline && taglineTranslations && typeof taglineTranslations === 'object' &&
+      !Array.isArray(taglineTranslations) && Object.keys(taglineTranslations).length,
+    'Expected tagline and a non-empty taglineTranslations object');
+    const languages = schema.properties.taglineTranslations.propertyNames.enum;
+    for (const [language, text] of Object.entries(taglineTranslations)) {
+      assert(languages.includes(language), `Unsupported language: ${language}`);
+      checkText(text, 'tagline');
+    }
   }
   if (homepage !== undefined) {
     const rule = schema.properties.homepage;
@@ -53,7 +65,7 @@ function readBrand(dir) {
   }
   const images = new Map([[logo, image(logo)]]);
   if (favicon !== logo) images.set(favicon, image(favicon));
-  return {name, tagline, homepage, primaryColor, logo, favicon, images};
+  return {name, tagline, taglineTranslations, homepage, primaryColor, logo, favicon, images};
 }
 
 /** Convert plain text to an escaped Pug expression. @param {string} value */
@@ -73,16 +85,17 @@ function luminance(color) {
 
 /** @param {string} dir @param {string} root */
 function inject(dir, root) {
-  const {name, tagline, homepage, primaryColor, logo, favicon, images} = readBrand(dir);
+  const {name, tagline, taglineTranslations, homepage, primaryColor, logo, favicon, images} = readBrand(dir);
   const brightness = luminance(primaryColor);
   const foreground = (brightness + 0.05) ** 2 > 0.0525 ? '#000' : '#fff';
   const heading = brightness <= 0.30 ? primaryColor : '#222';
   const base = 'assets/brand';
+  /** @type {Map<string, string>} */
   const changes = new Map();
   /** @param {string} file @param {RegExp} pattern @param {(match: string, suffix?: string) => string} replacement */
   function patch(file, pattern, replacement) {
     const target = path.join(root, 'pug', file + '.pug');
-    const source = fs.readFileSync(target, 'utf8');
+    const source = changes.get(target) ?? fs.readFileSync(target, 'utf8');
     assert(pattern.test(source), `Unexpected upstream template: ${file}`);
     changes.set(target, source.replace(pattern, replacement));
   }
@@ -92,11 +105,19 @@ function inject(dir, root) {
   const logoMarkup = homepage
     ? `a.brand-home(href=${literal(homepage)} aria-label=${literal(name + ' homepage')} rel='noreferrer')\n          ${logoTag}`
     : logoTag;
+  // Only schema-approved locale keys and escaped string literals enter Pug.
+  const translations = Object.keys(taglineTranslations)
+    .map(code => `"${code}":${literal(taglineTranslations[code])}`).join(',');
+  const subtitle = tagline
+    ? `\n      p.brand-tagline= ({${translations}})[brandLanguage] || ${literal(tagline)}`
+    : '';
   for (const page of ['upload', 'download', 'admin', 'error']) {
+    patch(page, /^html\(lang='en'\)$/m, () =>
+      "- const brandLanguage = typeof lang !== 'undefined' && lang.langCode || 'en'\nhtml(lang=brandLanguage)");
     patch(page, /^ {8}svg\.fa-icon.*\n {10}path.*\n {8}\| +PsiTransfer( Admin)?$/m,
       (_, suffix) => `        ${logoMarkup}\n        span= ${literal(name)}` +
         (suffix ? ' + " Admin"' : '') +
-        (tagline && ['upload', 'download'].includes(page) ? `\n      p.brand-tagline= ${literal(tagline)}` : ''));
+        (['upload', 'download'].includes(page) ? subtitle : ''));
   }
   const out = path.join(root, base);
   fs.mkdirSync(out);
@@ -105,8 +126,17 @@ function inject(dir, root) {
 body .container h1 { color: ${heading}; overflow-wrap: anywhere; font-size: clamp(1.6rem, 5vw, 2.5rem); }
 .brand-tagline { color: #454545; overflow-wrap: anywhere; }
 .brand-logo { width: 1.15em; height: 1.15em; object-fit: contain; margin-right: .35em; vertical-align: middle; }
-body .btn.btn-primary, #uploadBtn, #uploadRetryBtn { background-color: ${primaryColor}; border-color: ${primaryColor}; color: ${foreground}; }
-body .btn.btn-primary:focus-visible, #uploadBtn:focus-visible, #uploadRetryBtn:focus-visible, .brand-home:focus-visible { outline: 3px solid #222; outline-offset: 3px; }
+body .panel.panel-primary { border-color: ${heading}; }
+body .panel.panel-primary > .panel-heading, body .btn.btn-primary, #uploadBtn, #uploadRetryBtn { background-color: ${primaryColor}; border-color: ${primaryColor}; color: ${foreground}; }
+body :is([role="button"], button, a, input, select):focus-visible {
+  outline: 3px solid #222;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+body .empty-files-big-plus a { color: ${brightness <= 0.18 ? primaryColor : '#222'}; }
+@media (forced-colors: active) {
+  body :focus-visible { outline-color: Highlight; }
+}
 `);
   for (const [target, content] of changes) fs.writeFileSync(target, content);
 }

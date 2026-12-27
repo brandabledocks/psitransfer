@@ -2,7 +2,7 @@
   "name": "brandabledocks-psitransfer",
   "private": true,
   "scripts": {
-    "lint": "eslint scripts tests",
+    "lint": "eslint scripts tests lang",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.js",
     "build": "docker build -t branded-psitransfer:local .",
@@ -12,7 +12,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "eslint": "^10.17.0",
     "globals": "^16.5.0",
     "playwright": "^1.66.1",

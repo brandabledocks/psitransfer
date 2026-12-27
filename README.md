@@ -31,9 +31,10 @@ The [v1 JSON Schema](branding.schema.json) rejects extra keys. All fields above 
 | --- | --- |
 | version | Number 1 |
 | name | 1–64 characters of nonblank plain text without ASCII control characters. Sets the title and headings on upload, download, error and admin pages. |
-| primaryColor | Six hex digits after #. Colors primary buttons and headings. Light colors get a dark heading on white. Button text switches between black and white for contrast. |
+| primaryColor | Six hex digits after #. Colors primary buttons, panel headers and headings. Light colors get a dark heading on white. Button text switches between black and white for contrast. |
 | logo | Square PNG or SVG in assets/. Shown next to the heading. |
 | tagline | Optional 1–120 character line of plain text under the upload and download headings. Omit to keep the original layout. |
+| taglineTranslations | Optional map of PsiTransfer language codes to translated taglines. Requires a fallback tagline. |
 | homepage | Optional HTTPS domain such as https://example.org. Makes the logo a link and suppresses the referrer to protect shared download URLs. Paths, queries and credentials are rejected. |
 | favicon | Optional PNG or SVG in assets/. Defaults to logo. |
 
@@ -42,9 +43,33 @@ letter or digit, followed by ASCII letters, digits, underscores or hyphens.
 Use trusted artwork only. The builder checks file signatures and rejects symlinks,
 but does not sanitize SVG or decode images. Only referenced images are published.
 
+## Localize a tagline
+
+PsiTransfer selects the interface language using the browser’s Accept-Language
+header. The image adds Danish to the upstream language files. The document
+language follows that selection so assistive technology can use the appropriate
+pronunciation. Add these fields to branding.json to translate the subtitle.
+
+```json
+{
+  "tagline": "Share files with your team",
+  "taglineTranslations": {
+    "da": "Del filer med dit team",
+    "de": "Dateien mit dem Team teilen"
+  }
+}
+```
+
+The upload and download pages use the matching translation or the fallback
+tagline. Use lowercase codes from the schema (for example, da for da-DK).
+Each value has the same 120-character limit as tagline. Omit both fields
+to hide the subtitle. These settings do not force a language or translate
+custom content. If you cache HTML or lang.json, vary the cache by
+Accept-Language to keep languages separate.
+
 ## Keep brand files separate
 
-With the wrapper and sibling sample repositories on `feature/branding-browser-upgrades`, select one
+With the wrapper and sibling sample repositories on `feature/branding-accessible-transfers`, select one
 directory as the named Docker build context. Any folder containing the same
 branding.json and assets/ layout works.
 
@@ -86,8 +111,10 @@ file in two tus upload chunks. It verifies the returned offsets, download page,
 metadata, downloaded bytes and branded 404 page. Cleanup removes
 test containers, anonymous volumes and tags. CI runs the unit and smoke tests with
 an independent custom brand so it can run from a single checkout.
-Playwright checks a mobile layout in Chromium, submits a file by keyboard,
-opens the resulting share link and downloads it at desktop width. To use a local
+Playwright tests English and Danish in Chromium. It tabs to the file picker,
+checks the focus outline, opens the chooser with Enter or Space, submits the
+upload and follows the download link by keyboard. It checks the language,
+panel color and mobile layout and verifies the downloaded bytes at desktop width. To use a local
 Chromium installation, set CHROMIUM_PATH to its executable instead of installing
 the Playwright browser. The upgrade test uses the local image from npm run build
 and disposable Docker volumes. See the [upgrade and rollback guide](UPGRADE.md).

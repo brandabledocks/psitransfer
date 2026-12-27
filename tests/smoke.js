@@ -41,7 +41,7 @@ async function smoke(dir) {
     const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
     const label = escape(brand.name);
-    const tagline = brand.tagline ? escape(brand.tagline) : '';
+    const tagline = escape(brand.taglineTranslations.en ?? brand.tagline ?? '');
     assert.equal(html.includes('class="brand-tagline"'), Boolean(tagline));
     if (tagline) assert(html.includes(`class="brand-tagline">${tagline}</p>`));
     for (const fragment of [`<title>${label}</title>`, `<span>${label}</span>`,

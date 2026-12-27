@@ -8,5 +8,5 @@
     "noEmit": true,
     "strict": true
   },
-  "include": ["scripts/*.js", "tests/*.js"]
+  "include": ["scripts/*.js", "tests/*.js", "lang/*.js"]
 }

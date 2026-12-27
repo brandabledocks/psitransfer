@@ -55,6 +55,7 @@ test('schema and build agree on optional tagline boundaries', t => {
   const dir = fixture(t);
   const file = path.join(dir, 'branding.json');
   const base = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete base.taglineTranslations;
   for (const tagline of [undefined, 'Share safely', '📦'.repeat(120), '', ' ', 'x'.repeat(121), '\n', false, null]) {
     const config = {...base, tagline};
     fs.writeFileSync(file, JSON.stringify(config));
@@ -79,7 +80,7 @@ test('button and heading colors retain contrast on light and dark themes', t => 
       "title PsiTransfer\nlink(href='assets/favicon.ico' rel='icon')");
     for (const page of ['upload', 'download', 'error', 'admin']) {
       fs.writeFileSync(path.join(dir, 'pug', page + '.pug'),
-        '        svg.fa-icon\n          path\n        | PsiTransfer');
+        "html(lang='en')\n" + '        svg.fa-icon\n          path\n        | PsiTransfer');
     }
     const root = path.join(dir, 'public');
     fs.mkdirSync(path.join(root, 'assets'), {recursive: true});
@@ -104,6 +105,25 @@ test('homepage accepts HTTPS domains and rejects credentials, paths and script U
   for (const homepage of ['javascript:void(0)', 'http://example.org', 'https://x@y.org',
     'https://example.org/?q=x', 'https://example.org/path', 'https://bad..org', null]) {
     fs.writeFileSync(file, JSON.stringify({...config, homepage}));
+    assert.throws(() => readBrand(dir));
+  }
+});
+
+test('translated taglines require a fallback, supported language and plain text', t => {
+  const {Ajv2020} = require('ajv/dist/2020');
+  const validate = new Ajv2020().compile(require('../branding.schema.json'));
+  const dir = fixture(t);
+  const file = path.join(dir, 'branding.json');
+  const base = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(Boolean(validate(base)), true);
+  assert.equal(readBrand(dir).taglineTranslations.da, base.taglineTranslations.da);
+  for (const change of [{tagline: undefined}, ...[
+    [], null, {}, {da: ' '}, {da: 42}, {en: 'x'.repeat(121)}, {bad: 'text'}, {constructor: 'x'}
+  ].map(taglineTranslations => ({taglineTranslations}))]) {
+    /** @type {Record<string, unknown>} */
+    const config = {...base, ...change};
+    fs.writeFileSync(file, JSON.stringify(config));
+    assert.equal(validate(config), false);
     assert.throws(() => readBrand(dir));
   }
 });
