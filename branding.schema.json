@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrandableDocks v1",
+  "type": "object",
+  "additionalProperties": false,
+  "dependentRequired": { "taglineTranslations": ["tagline"] },
+  "required": ["version", "name", "primaryColor", "logo"],
+  "properties": {
+    "version": { "const": 1 },
+    "name": { "type": "string", "maxLength": 64, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "minLength": 1, "allOf": [{"pattern": "\\S"}] },
+    "tagline": { "type": "string", "maxLength": 120, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "minLength": 1, "allOf": [{"pattern": "\\S"}] },
+    "taglineTranslations": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "enum": ["da", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sv", "tr", "zh", "zh-tw"] },
+      "additionalProperties": { "$ref": "#/properties/tagline" }
+    },
+    "homepage": { "type": "string", "maxLength": 253, "pattern": "^https://[a-zA-Z0-9.-]+/?$" },
+    "primaryColor": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+    "logo": { "$ref": "#/$defs/image" },
+    "favicon": { "$ref": "#/$defs/image" }
+  },
+  "$defs": {
+    "image": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\\.(svg|png)$" }
+  }
+}
